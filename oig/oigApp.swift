@@ -6,12 +6,29 @@
 //
 
 import SwiftUI
+import FirebaseCore
 
 @main
-struct oigApp: App {
+struct YourApp: App {
+    @State private var auth: AuthService
+
+    init() {
+        FirebaseApp.configure()
+        _auth = State(initialValue: AuthService())
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if auth.user == nil {
+                    SignInView()
+                } else {
+                    NavigationView {
+                        ContentView()
+                    }
+                }
+            }
+            .environment(auth)
         }
     }
 }

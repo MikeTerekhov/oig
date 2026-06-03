@@ -7,10 +7,12 @@
 
 import SwiftUI
 import FirebaseCore
+import FirebaseAuth
 
 @main
 struct YourApp: App {
     @State private var auth: AuthService
+    @State private var profiles = UserProfileService()
 
     init() {
         FirebaseApp.configure()
@@ -19,16 +21,31 @@ struct YourApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if auth.user == nil {
-                    SignInView()
-                } else {
-                    NavigationView {
-                        ContentView()
+            rootView
+                .environment(auth)
+                .environment(profiles)
+                .task(id: auth.user?.uid) {
+                    if let uid = auth.user?.uid {
+                        profiles.startListening(uid: uid)
+                    } else {
+                        profiles.stopListening()
                     }
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var rootView: some View {
+        if auth.user == nil {
+            SignInView()
+        } else if profiles.isLoading {
+            ProgressView()
+        } else if profiles.profile == nil {
+            UsernameSetupView()
+        } else {
+            NavigationView {
+                ContentView()
             }
-            .environment(auth)
         }
     }
 }

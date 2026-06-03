@@ -7,10 +7,13 @@ import SwiftUI
 
 struct SignInView: View {
     @Environment(AuthService.self) private var auth
-    @State private var email = ""
+    @Environment(UserProfileService.self) private var profiles
+    @State private var identifier = ""
     @State private var password = ""
     @State private var errorMessage: String?
     @State private var isWorking = false
+
+    private var looksLikeEmail: Bool { identifier.contains("@") }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -18,8 +21,8 @@ struct SignInView: View {
                 .font(.largeTitle)
                 .bold()
 
-            TextField("Email", text: $email)
-                .textContentType(.emailAddress)
+            TextField("Email or username", text: $identifier)
+                .textContentType(.username)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -38,18 +41,42 @@ struct SignInView: View {
 
             HStack {
                 Button("Sign In") {
-                    Task { await perform { try await auth.signIn(email: email, password: password) } }
+                    Task { await perform(signIn) }
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(isWorking || identifier.isEmpty || password.isEmpty)
 
                 Button("Sign Up") {
-                    Task { await perform { try await auth.signUp(email: email, password: password) } }
+                    Task { await perform { try await auth.signUp(email: identifier, password: password) } }
                 }
                 .buttonStyle(.bordered)
+                .disabled(isWorking || !looksLikeEmail || password.isEmpty)
             }
-            .disabled(isWorking || email.isEmpty || password.isEmpty)
+
+            if !looksLikeEmail && !identifier.isEmpty {
+                Text("Sign up requires an email address")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+            }
         }
         .padding()
+    }
+
+    private func signIn() async throws {
+        let emailToUse: String
+        if looksLikeEmail {
+            emailToUse = identifier
+        } else {
+            guard let lookedUp = try await profiles.emailForUsername(identifier) else {
+                throw NSError(
+                    domain: "oig.Auth",
+                    code: 0,
+                    userInfo: [NSLocalizedDescriptionKey: "No account found for that username"]
+                )
+            }
+            emailToUse = lookedUp
+        }
+        try await auth.signIn(email: emailToUse, password: password)
     }
 
     private func perform(_ action: () async throws -> Void) async {

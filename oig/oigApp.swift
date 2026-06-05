@@ -43,7 +43,7 @@ struct YourApp: App {
         } else if profiles.profile == nil {
             UsernameSetupView()
         } else {
-            NavigationView {
+            NavigationStack {
                 ContentView()
             }
         }

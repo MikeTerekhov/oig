@@ -13,6 +13,7 @@ import FirebaseAuth
 struct YourApp: App {
     @State private var auth: AuthService
     @State private var profiles = UserProfileService()
+    @State private var posts = PostService()
 
     init() {
         FirebaseApp.configure()
@@ -24,6 +25,7 @@ struct YourApp: App {
             rootView
                 .environment(auth)
                 .environment(profiles)
+                .environment(posts)
                 .task(id: auth.user?.uid) {
                     if let uid = auth.user?.uid {
                         profiles.startListening(uid: uid)

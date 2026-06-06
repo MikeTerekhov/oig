@@ -9,6 +9,7 @@ import FirebaseAuth
 struct ContentView: View {
     @Environment(AuthService.self) private var auth
     @State private var showingUsers = false
+    @State private var showingFeed = false
 
     var body: some View {
         Group {
@@ -26,6 +27,14 @@ struct ContentView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    showingFeed = true
+                } label: {
+                    Image(systemName: "newspaper")
+                }
+                .accessibilityLabel("Feed")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     showingUsers = true
                 } label: {
                     Image(systemName: "person.2")
@@ -35,6 +44,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingUsers) {
             UsersSheet()
+        }
+        .sheet(isPresented: $showingFeed) {
+            FeedSheet()
         }
     }
 }
